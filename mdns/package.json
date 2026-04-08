@@ -1,0 +1,14 @@
+{
+  "name": "mdns",
+  "version": "1.0.0",
+  "description": "mdns testing",
+  "main": "mdns.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "multicast-dns": "^7.2.5"
+  }
+}

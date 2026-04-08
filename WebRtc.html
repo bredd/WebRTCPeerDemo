@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+
+<body>
+    <h2>Simple WebRTC DataChannel Demo</h2>
+
+    <textarea id="local" cols="60" rows="10" placeholder="Local SDP"></textarea>
+    <br>
+    <button id="copyOffer">Create Offer</button>
+    <button id="copyAnswer">Create Answer</button>
+    <br><br>
+
+    <textarea id="remote" cols="60" rows="10" placeholder="Paste remote SDP here"></textarea>
+    <br>
+    <button id="apply">Apply Remote Description</button>
+
+    <hr>
+
+    <input id="msg" placeholder="Message to send">
+    <button id="send">Send</button>
+    <button id="close">Close</button>
+
+    <pre id="log"></pre>
+
+    <script>
+        const log = (...args) => {
+            document.getElementById("log").textContent += args.join(" ") + "\n";
+            console.log(...args);
+        };
+
+        let pc = new RTCPeerConnection({
+            iceServers: [
+                { urls: "stun:stun.l.google.com:19302" }
+            ]
+        });
+
+        let channel;
+
+        // If we are the offerer, create the DataChannel
+        document.getElementById("copyOffer").onclick = async () => {
+            channel = pc.createDataChannel("chat");
+            setupChannel();
+
+            const offer = await pc.createOffer();
+            await pc.setLocalDescription(offer);
+
+            document.getElementById("local").value = JSON.stringify(pc.localDescription);
+        };
+
+        // If we are the answerer, wait for the channel
+        pc.ondatachannel = (event) => {
+            channel = event.channel;
+            setupChannel();
+        };
+
+        // Create an answer
+        document.getElementById("copyAnswer").onclick = async () => {
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+
+            document.getElementById("local").value = JSON.stringify(pc.localDescription);
+        };
+
+        // Apply remote SDP
+        document.getElementById("apply").onclick = async () => {
+            const remote = JSON.parse(document.getElementById("remote").value);
+            await pc.setRemoteDescription(remote);
+        };
+
+        // ICE candidates (trickle ICE disabled for simplicity)
+        pc.onicecandidate = (event) => {
+            if (event.candidate === null) {
+                // All ICE candidates gathered
+                document.getElementById("local").value = JSON.stringify(pc.localDescription);
+                log("ICE gathering complete");
+            }
+        };
+
+        // Send a message
+        document.getElementById("send").onclick = () => {
+            const text = document.getElementById("msg").value;
+            channel.send(text);
+            log("Sent:", text);
+        };
+
+        // Gracefully close the connection
+        document.getElementById("close").onclick = () => {
+            if (channel) channel.close();
+        }
+
+        const utf8Decoder = new TextDecoder('utf-8');
+
+        // Setup DataChannel handlers
+        function setupChannel() {
+            channel.onopen = () => log("DataChannel open");
+            channel.onmessage = (e) => log("Received:", utf8Decoder.decode(e.data));
+            channel.onclose = () => log("DataChannel closed");
+        }
+    </script>
+</body>
+
+</html>
